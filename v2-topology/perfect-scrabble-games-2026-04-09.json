@@ -1,0 +1,195 @@
+{
+  "id": "1eYe3OcJKmXzY6GEL0YE",
+  "turns": [
+    {
+      "direction": "H",
+      "overlap": null,
+      "bingo": "TACKERS",
+      "id": 1,
+      "blanks": null,
+      "score": 82,
+      "col": 1,
+      "row": 7
+    },
+    {
+      "direction": "V",
+      "bingo": "AURICLED",
+      "overlap": {
+        "index": 1,
+        "tile": "A"
+      },
+      "id": 2,
+      "blanks": null,
+      "score": 74,
+      "col": 2,
+      "row": 7
+    },
+    {
+      "col": 6,
+      "row": 7,
+      "blanks": null,
+      "score": 65,
+      "bingo": "ROOTWORM",
+      "overlap": {
+        "index": 1,
+        "tile": "R"
+      },
+      "id": 3,
+      "direction": "V"
+    },
+    {
+      "blanks": null,
+      "score": 84,
+      "col": 3,
+      "row": 0,
+      "direction": "V",
+      "overlap": {
+        "index": 8,
+        "tile": "C"
+      },
+      "bingo": "VANILLIC",
+      "id": 4
+    },
+    {
+      "blanks": null,
+      "score": 79,
+      "col": 5,
+      "row": 0,
+      "direction": "V",
+      "bingo": "JUMPABLE",
+      "overlap": {
+        "tile": "E",
+        "index": 8
+      },
+      "id": 5
+    },
+    {
+      "direction": "V",
+      "id": 6,
+      "overlap": {
+        "tile": "K",
+        "index": 1
+      },
+      "bingo": "KINGBIRD",
+      "score": 82,
+      "blanks": null,
+      "row": 7,
+      "col": 4
+    },
+    {
+      "blanks": null,
+      "score": 146,
+      "col": 7,
+      "row": 0,
+      "direction": "V",
+      "bingo": "QUIXOTES",
+      "overlap": {
+        "index": 8,
+        "tile": "S"
+      },
+      "id": 7
+    },
+    {
+      "row": 0,
+      "col": 7,
+      "score": 107,
+      "blanks": null,
+      "id": 8,
+      "overlap": {
+        "index": 1,
+        "tile": "Q"
+      },
+      "bingo": "QUEENING",
+      "direction": "H"
+    },
+    {
+      "overlap": {
+        "index": 1,
+        "tile": "I"
+      },
+      "bingo": "INTRANET",
+      "id": 9,
+      "direction": "H",
+      "col": 7,
+      "row": 2,
+      "blanks": null,
+      "score": 68
+    },
+    {
+      "direction": "H",
+      "bingo": "ODORIZES",
+      "overlap": {
+        "index": 1,
+        "tile": "O"
+      },
+      "id": 10,
+      "blanks": null,
+      "score": 86,
+      "col": 7,
+      "row": 4
+    },
+    {
+      "col": 6,
+      "row": 13,
+      "blanks": null,
+      "score": 88,
+      "bingo": "ROADWAYS",
+      "overlap": {
+        "tile": "R",
+        "index": 1
+      },
+      "id": 11,
+      "direction": "H"
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "blanks": null,
+      "score": 76,
+      "bingo": "FOOTIEST",
+      "overlap": {
+        "index": 8,
+        "tile": "T"
+      },
+      "id": 12,
+      "direction": "V"
+    },
+    {
+      "col": 9,
+      "row": 6,
+      "blanks": {
+        "indices": [
+          2
+        ],
+        "tile": "R"
+      },
+      "score": 73,
+      "bingo": "GREYHEAD",
+      "overlap": {
+        "index": 8,
+        "tile": "D"
+      },
+      "id": 13,
+      "direction": "V"
+    },
+    {
+      "overlap": {
+        "index": 8,
+        "tile": "S"
+      },
+      "bingo": "UPHEAVES",
+      "id": 14,
+      "direction": "V",
+      "col": 13,
+      "row": 6,
+      "blanks": {
+        "indices": [
+          1
+        ],
+        "tile": "U"
+      },
+      "score": 67
+    }
+  ],
+  "timestamp": "2026-01-23T00:25:46.580Z"
+}

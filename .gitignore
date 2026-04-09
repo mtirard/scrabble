@@ -1,0 +1,10 @@
+# Word list (downloaded via download-words.wl)
+CSW21.txt
+
+# Generated Clingo fact files
+v1-combinatorial/facts.lp
+v2-topology/facts.lp
+
+# Legacy generated files (pre-reorganization)
+facts.lp
+topology_facts.lp
