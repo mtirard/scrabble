@@ -15,8 +15,8 @@
 effective_cap(L, Cap + BC) :- bag(L, Cap), BC = #count { ID : blank(ID, L) }.
 
 % Choose one word per free turn (fixed turns already have play/2 facts)
-1 { play(T, W) : word7(W) } 1 :- free_turn(T), turn_len(T, 7).
-1 { play(T, W) : word8(W) } 1 :- free_turn(T), turn_len(T, 8).
+% Candidates are pre-filtered per turn by the WL generator.
+1 { play(T, W) : candidate(T, W) } 1 :- free_turn(T).
 
 % Intersection: shared position must carry the same letter
 :- play(T1, W1), play(T2, W2),

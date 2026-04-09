@@ -1,10 +1,13 @@
 (* Generate Clingo facts for the board-topology problem.
-   Usage: wolframscript -file generate_topology_facts.wl [free turn IDs...]
-   Example: wolframscript -file generate_topology_facts.wl 13 14
+   Usage: wolframscript -file generate_facts.wl [free turn IDs...]
+   Example: wolframscript -file generate_facts.wl 13 14
 
    Free turns: Clingo searches over word candidates.
    Fixed turns: pinned to the words from the JSON game.
    If no free turns specified, defaults to {13, 14}. *)
+
+(* ---------- load helpers ---------- *)
+Get[FileNameJoin[{DirectoryName[$InputFileName], "helpers.wl"}]];
 
 (* ---------- parse arguments ---------- *)
 args = Rest[$ScriptCommandLine];  (* drop script path *)
@@ -31,54 +34,51 @@ allWords = ReadList[
   String
 ];
 
-tileBag = <|
-  "A"->9,"B"->2,"C"->2,"D"->4,"E"->12,"F"->2,"G"->3,"H"->2,
-  "I"->9,"J"->1,"K"->1,"L"->4,"M"->2,"N"->6,"O"->8,"P"->2,
-  "Q"->1,"R"->6,"S"->4,"T"->6,"U"->4,"V"->2,"W"->2,"X"->1,
-  "Y"->2,"Z"->1
-|>;
+(* ---------- compute intersections ---------- *)
+intersections = computeIntersections[turns];
+Print["Intersections: ", Length[intersections]];
 
-fitsInBag[w_String] := AllTrue[
-  Normal[Counts[Characters[w]]],
-  tileBag[#[[1]]] >= #[[2]] &
+(* ---------- classify intersections and compute per-turn constraints ---------- *)
+turnConstraints = computeTurnConstraints[turns, intersections, freeTurns];
+
+Do[
+  Module[{tid, constraints},
+    tid = Keys[turnConstraints][[i]];
+    constraints = turnConstraints[tid];
+    Print["Turn ", tid, " constraints: ", constraints];
+  ],
+  {i, Length[turnConstraints]}
 ];
 
-(* Only load words of lengths needed by free turns *)
+(* ---------- filter word candidates per turn ---------- *)
 freeLengths = Union[StringLength[#["bingo"]] & /@ Select[turns, MemberQ[freeTurns, #["id"]] &]];
 Print["Free turn word lengths needed: ", freeLengths];
 
 wordsByLen = Association[
   Function[len, len -> Select[allWords, StringLength[#] == len && fitsInBag[#] &]] /@ freeLengths
 ];
-Do[Print[len, "-letter words: ", Length[wordsByLen[len]]], {len, freeLengths}];
+Do[Print[len, "-letter words (unfiltered): ", Length[wordsByLen[len]]], {len, freeLengths}];
 
-(* ---------- compute intersections ---------- *)
-positions[t_] := Module[
-  {r = t["row"], c = t["col"], d = t["direction"],
-   len = StringLength[t["bingo"]]},
-  If[d == "H",
-    Table[{r, c + i - 1}, {i, len}],
-    Table[{r + i - 1, c}, {i, len}]
-  ]
-];
-
-intersections = Flatten[Table[
-  Module[{p1 = positions[turns[[i]]], p2 = positions[turns[[j]]], shared},
-    shared = Intersection[p1, p2];
-    If[Length[shared] == 0, Nothing,
-      Module[{pos = shared[[1]]},
-        {turns[[i]]["id"], Position[p1, pos][[1, 1]],
-         turns[[j]]["id"], Position[p2, pos][[1, 1]]}
-      ]
-    ]
+(* Per-turn candidates: filter by fixed-letter constraints *)
+candidatesPerTurn = Association[Table[
+  Module[{t, len, constraints, candidates},
+    t = SelectFirst[turns, #["id"] == tid &];
+    len = StringLength[t["bingo"]];
+    constraints = Lookup[turnConstraints, tid, {}];
+    candidates = filterWordsByConstraints[wordsByLen[len], constraints];
+    Print["Turn ", tid, ": ", Length[candidates], " candidates (from ",
+          Length[wordsByLen[len]], " words of length ", len, ")"];
+    tid -> candidates
   ],
-  {i, Length[turns]}, {j, i + 1, Length[turns]}
-], 1];
+  {tid, freeTurns}
+]];
 
-Print["Intersections: ", Length[intersections]];
+(* Collect all unique candidate words and the positions needed for char_at *)
+allCandidateWords = Union[Flatten[Values[candidatesPerTurn]]];
+Print["Unique candidate words across all free turns: ", Length[allCandidateWords]];
 
-(* ---------- determine which char_at positions are needed per word length ---------- *)
-(* Only for free turns — fixed turns don't need char_at for word candidates *)
+(* ---------- determine which char_at positions are needed per word ---------- *)
+(* We need char_at for intersection positions and overlap positions *)
 positionsNeeded = <||>;
 Do[
   Module[{t1 = ix[[1]], p1 = ix[[2]], t2 = ix[[3]], p2 = ix[[4]]},
@@ -89,7 +89,6 @@ Do[
   ],
   {ix, intersections}
 ];
-(* Also need char_at at overlap positions for free turns *)
 Do[
   If[MemberQ[freeTurns, t["id"]] && t["overlap"] =!= Null,
     Module[{tid = t["id"], p = Association[t["overlap"]]["index"]},
@@ -99,23 +98,20 @@ Do[
   {t, turns}
 ];
 
-(* Group needed positions by word length *)
-charPosByLen = <||>;
-Do[
-  Module[{len = StringLength[Select[turns, #["id"] == tid &][[1]]["bingo"]]},
-    charPosByLen[len] = Union[Lookup[charPosByLen, len, {}],
-                              Lookup[positionsNeeded, tid, {}]];
+(* Build a map from word -> set of char_at positions needed *)
+wordCharPositions = Association[Table[
+  Module[{turns4word, positions},
+    turns4word = Select[freeTurns, MemberQ[candidatesPerTurn[#], w] &];
+    positions = Union[Flatten[Lookup[positionsNeeded, #, {}] & /@ turns4word]];
+    w -> positions
   ],
-  {tid, freeTurns}
-];
-Do[Print["char_at positions for ", len, "-letter words: ", charPosByLen[len]],
-  {len, freeLengths}];
+  {w, allCandidateWords}
+]];
 
-(* ---------- helper: generate facts for one word ---------- *)
-wordFacts[w_String, tag_String, charPositions_List] :=
+(* ---------- helper: generate facts for one candidate word ---------- *)
+wordFacts[w_String, charPositions_List] :=
   Module[{chars = Characters[w], lc = Counts[Characters[w]]},
     Join[
-      {tag <> "(\"" <> w <> "\")."},
       Table[
         "char_at(\"" <> w <> "\"," <> ToString[p] <> "," <>
           ToLowerCase[chars[[p]]] <> ").",
@@ -131,21 +127,16 @@ wordFacts[w_String, tag_String, charPositions_List] :=
 
 (* ---------- helper: generate facts for a fixed (known) word ---------- *)
 fixedWordFacts[t_Association] :=
-  Module[{tid = t["id"], w = t["bingo"], chars, lc, overlapPos, overlapLetter},
+  Module[{tid = t["id"], w = t["bingo"], chars, lc},
     chars = Characters[w];
     lc = Counts[chars];
-    overlapPos = If[t["overlap"] =!= Null, Association[t["overlap"]]["index"], None];
-    overlapLetter = If[t["overlap"] =!= Null, Association[t["overlap"]]["tile"], None];
     Join[
-      (* Pin this turn to this word *)
       {"play(" <> ToString[tid] <> ",\"" <> w <> "\")."},
-      (* char_at for all positions (needed for intersection checks with free turns) *)
       Table[
         "char_at(\"" <> w <> "\"," <> ToString[p] <> "," <>
           ToLowerCase[chars[[p]]] <> ").",
         {p, Length[chars]}
       ],
-      (* lcount for tile accounting *)
       KeyValueMap[
         "lcount(\"" <> w <> "\"," <> ToLowerCase[#1] <> "," <>
           ToString[#2] <> ")." &,
@@ -185,27 +176,24 @@ Print["Generating fixed turn facts..."];
 fixedFacts = Flatten[fixedWordFacts /@ fixedTurns];
 Print["  done: ", Length[fixedFacts], " lines"];
 
-(* Generate word candidates — one set per word length, not per turn *)
-allWordFacts = {};
-Do[
-  Module[{tag, words, charPos},
-    tag = "word" <> ToString[len];
-    words = wordsByLen[len];
-    charPos = Lookup[charPosByLen, len, {}];
-    Print["Generating ", tag, " facts (",
-          Length[words], " candidates, char_at positions: ", charPos, ")..."];
-    AppendTo[allWordFacts, {"% Word candidates: " <> tag}];
-    AppendTo[allWordFacts,
-      Flatten[Table[wordFacts[w, tag, charPos], {w, words}]]];
-  ],
-  {len, freeLengths}
+(* Generate candidate facts — per-turn candidate/2 + shared word data *)
+Print["Generating candidate facts..."];
+candidateFacts = Join[
+  {"% Per-turn candidates"},
+  Flatten[Table[
+    Table["candidate(" <> ToString[tid] <> ",\"" <> w <> "\").",
+      {w, candidatesPerTurn[tid]}],
+    {tid, freeTurns}
+  ]],
+  {""},
+  {"% Word data (char_at, lcount) for all candidate words"},
+  Flatten[Table[wordFacts[w, wordCharPositions[w]], {w, allCandidateWords}]]
 ];
-allWordFacts = Flatten[allWordFacts];
-Print["  total word fact lines: ", Length[allWordFacts]];
+Print["  done: ", Length[candidateFacts], " lines"];
 
 allLines = Join[header,
   {"% --- Fixed turns ---"}, fixedFacts, {""},
-  {"% --- Word candidates for free turns ---"}, allWordFacts];
+  {"% --- Candidates for free turns ---"}, candidateFacts];
 
 (* ---------- write ---------- *)
 out = FileNameJoin[{DirectoryName[$InputFileName], "facts.lp"}];
