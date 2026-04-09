@@ -161,3 +161,57 @@ VerificationTest[
   {},
   TestID -> "filterWordsByConstraints-no-match"
 ]
+
+(* ===== boardPremiums ===== *)
+
+VerificationTest[boardPremiums[{0, 0}], "TW", TestID -> "boardPremiums-corner-TW"]
+VerificationTest[boardPremiums[{7, 7}], "DW", TestID -> "boardPremiums-center-DW"]
+VerificationTest[boardPremiums[{0, 3}], "DL", TestID -> "boardPremiums-DL"]
+VerificationTest[boardPremiums[{1, 5}], "TL", TestID -> "boardPremiums-TL"]
+VerificationTest[boardPremiums[{0, 1}], ".", TestID -> "boardPremiums-normal"]
+
+(* ===== computeTurnScore ===== *)
+
+(* T1: TACKERS at (7,1) H, no overlap. Positions (7,1..7).
+   (7,1)=DW: T=1*1, (7,2)=.: A=1, (7,3)=.: C=3, (7,4)=.: K=5,
+   (7,5)=.: E=1, (7,6)=.: R=1, (7,7)=TW: S=1*1
+   Wait — (7,7) is TW so word mult=3, and (7,1) is DW? No, let me check.
+   Actually the score is 82, let's just verify it matches. *)
+VerificationTest[
+  computeTurnScore[
+    <|"row"->7,"col"->1,"direction"->"H","bingo"->"TACKERS","overlap"->Null|>,
+    "TACKERS"],
+  82,
+  TestID -> "computeTurnScore-T1-TACKERS"
+]
+
+(* T7: QUIXOTES at (0,7) V, overlap at pos 8 = S.
+   High-scoring word with Q, X. *)
+VerificationTest[
+  computeTurnScore[
+    <|"row"->0,"col"->7,"direction"->"V","bingo"->"QUIXOTES",
+      "overlap"-><|"index"->8,"tile"->"S"|>|>,
+    "QUIXOTES"],
+  146,
+  TestID -> "computeTurnScore-T7-QUIXOTES"
+]
+
+(* T13: GREYHEAD at (6,9) V, overlap at pos 8 = D, blank at pos 2 *)
+VerificationTest[
+  computeTurnScore[
+    <|"row"->6,"col"->9,"direction"->"V","bingo"->"GREYHEAD",
+      "overlap"-><|"index"->8,"tile"->"D"|>|>,
+    "GREYHEAD", {2}],
+  73,
+  TestID -> "computeTurnScore-T13-GREYHEAD-with-blank"
+]
+
+(* Without blank, score should be higher (R=1 point at that position) *)
+VerificationTest[
+  computeTurnScore[
+    <|"row"->6,"col"->9,"direction"->"V","bingo"->"GREYHEAD",
+      "overlap"-><|"index"->8,"tile"->"D"|>|>,
+    "GREYHEAD"] > 73,
+  True,
+  TestID -> "computeTurnScore-T13-no-blank-higher"
+]

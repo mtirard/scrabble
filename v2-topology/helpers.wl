@@ -118,3 +118,83 @@ filterWordsByConstraints[words_List, constraints_List] :=
       AllTrue[constraints, Characters[w][[#[[1]]]] == #[[2]] &]
     ]]
   ];
+
+(* ---------- tile point values ---------- *)
+tileValues = <|
+  "A"->1,"B"->3,"C"->3,"D"->2,"E"->1,"F"->4,"G"->2,"H"->4,
+  "I"->1,"J"->8,"K"->5,"L"->1,"M"->3,"N"->1,"O"->1,"P"->3,
+  "Q"->10,"R"->1,"S"->1,"T"->1,"U"->1,"V"->4,"W"->4,"X"->8,
+  "Y"->4,"Z"->10
+|>;
+
+(* ---------- board premium squares ---------- *)
+(* 15x15 grid, 0-indexed rows and columns.
+   "." = normal, "DL" = double letter, "TL" = triple letter,
+   "DW" = double word, "TW" = triple word.
+   The board is symmetric under 4-fold rotation. *)
+boardPremiums = With[{
+  row = {
+    {"TW",".",".", "DL",".",".",".", "TW",".",".",".", "DL",".",".","TW"},
+    {".","DW",".",".",".", "TL",".",".",".","TL",".",".",".", "DW","."},
+    {".",".","DW",".",".",".", "DL",".","DL",".",".",".",  "DW",".","."},
+    {"DL",".",".","DW",".",".",".", "DL",".",".",".", "DW",".",".", "DL"},
+    {".",".",".",".","DW",".",".",".",".",".","DW",".",".",".","."},
+    {".","TL",".",".",".", "TL",".",".",".","TL",".",".",".", "TL","."},
+    {".",".","DL",".",".",".", "DL",".","DL",".",".",".", "DL",".","."},
+    {"TW",".",".","DL",".",".",".", "DW",".",".",".", "DL",".",".", "TW"},
+    {".",".","DL",".",".",".", "DL",".","DL",".",".",".", "DL",".","."},
+    {".","TL",".",".",".", "TL",".",".",".","TL",".",".",".", "TL","."},
+    {".",".",".",".","DW",".",".",".",".",".","DW",".",".",".","."},
+    {"DL",".",".","DW",".",".",".", "DL",".",".",".", "DW",".",".", "DL"},
+    {".",".","DW",".",".",".", "DL",".","DL",".",".",".", "DW",".","."},
+    {".","DW",".",".",".", "TL",".",".",".","TL",".",".",".", "DW","."},
+    {"TW",".",".", "DL",".",".",".", "TW",".",".",".", "DL",".",".","TW"}
+  }},
+  Association[
+    Flatten[Table[{r, c} -> row[[r + 1, c + 1]], {r, 0, 14}, {c, 0, 14}]]
+  ]
+];
+
+(* ---------- scoring ---------- *)
+(* Compute the score for a word played on a given turn.
+   turn: Association with keys "row", "col", "direction", "bingo", "overlap"
+   word: the word string being played (same length as turn's bingo)
+   blankPositions: list of 1-based positions in the word that are blanks (score 0).
+                   Default {} — ignoring blanks for now. *)
+computeTurnScore[turn_Association, word_String, blankPositions_List: {}] :=
+  Module[{positions, chars, overlapIdx, letterMult, wordMult,
+          isNew, baseSum, pos},
+    positions = turnPositions[<|turn, "bingo" -> word|>];
+    chars = Characters[word];
+    overlapIdx = If[turn["overlap"] =!= Null,
+      Association[turn["overlap"]]["index"], None];
+
+    (* Determine which positions are newly placed tiles *)
+    isNew = Table[i =!= overlapIdx, {i, Length[chars]}];
+
+    (* Compute letter values with multipliers *)
+    baseSum = Total[Table[
+      Module[{val, premium},
+        val = If[MemberQ[blankPositions, i], 0, tileValues[chars[[i]]]];
+        If[isNew[[i]],
+          premium = boardPremiums[positions[[i]]];
+          letterMult = Switch[premium, "DL", 2, "TL", 3, _, 1];
+          val * letterMult,
+          (* Overlap tile: face value, no multiplier *)
+          val
+        ]
+      ],
+      {i, Length[chars]}
+    ]];
+
+    (* Word multipliers: only from newly placed tile positions *)
+    wordMult = Times @@ Table[
+      If[isNew[[i]],
+        Switch[boardPremiums[positions[[i]]], "DW", 2, "TW", 3, _, 1],
+        1
+      ],
+      {i, Length[chars]}
+    ];
+
+    baseSum * wordMult + 50  (* +50 bingo bonus always *)
+  ];

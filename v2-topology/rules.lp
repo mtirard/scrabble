@@ -41,4 +41,8 @@ contrib(T, L, C-1) :- play(T, W), lcount(W, L, C), overlap_pos(T, P),
 :- effective_cap(L, Cap),
    #sum { C, T : contrib(T, L, C) } > Cap.
 
+% Maximize total score across free turns.
+% score(T, W, S) facts are precomputed by the WL generator.
+#maximize { S,T : play(T, W), score(T, W, S) }.
+
 #show play/2.

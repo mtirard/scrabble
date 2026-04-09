@@ -1,0 +1,195 @@
+{
+    "id": "4L4OidxbYl09QWsaGaY3",
+    "turns": [
+        {
+            "bingo": "TEXASES",
+            "overlap": null,
+            "id": 1,
+            "direction": "H",
+            "col": 1,
+            "row": 7,
+            "blanks": null,
+            "score": 94
+        },
+        {
+            "id": 2,
+            "bingo": "ACALEPHE",
+            "overlap": {
+                "index": 1,
+                "tile": "A"
+            },
+            "direction": "V",
+            "row": 7,
+            "col": 4,
+            "score": 80,
+            "blanks": null
+        },
+        {
+            "bingo": "COWBERRY",
+            "overlap": {
+                "index": 5,
+                "tile": "E"
+            },
+            "id": 3,
+            "direction": "H",
+            "col": 0,
+            "row": 14,
+            "blanks": null,
+            "score": 239
+        },
+        {
+            "direction": "V",
+            "bingo": "HOLIDAYS",
+            "overlap": {
+                "index": 8,
+                "tile": "S"
+            },
+            "id": 4,
+            "blanks": null,
+            "score": 98,
+            "col": 7,
+            "row": 0
+        },
+        {
+            "col": 5,
+            "row": 0,
+            "blanks": null,
+            "score": 68,
+            "overlap": {
+                "index": 8,
+                "tile": "S"
+            },
+            "bingo": "MANIKINS",
+            "id": 5,
+            "direction": "V"
+        },
+        {
+            "direction": "H",
+            "id": 6,
+            "bingo": "GAZABOES",
+            "overlap": {
+                "index": 4,
+                "tile": "A"
+            },
+            "score": 80,
+            "blanks": null,
+            "row": 9,
+            "col": 1
+        },
+        {
+            "blanks": null,
+            "score": 78,
+            "col": 1,
+            "row": 11,
+            "direction": "H",
+            "bingo": "SUPERFAN",
+            "overlap": {
+                "index": 4,
+                "tile": "E"
+            },
+            "id": 7
+        },
+        {
+            "col": 7,
+            "row": 0,
+            "blanks": null,
+            "score": 110,
+            "overlap": {
+                "index": 1,
+                "tile": "H"
+            },
+            "bingo": "HEREFROM",
+            "id": 8,
+            "direction": "H"
+        },
+        {
+            "direction": "V",
+            "id": 9,
+            "overlap": {
+                "index": 8,
+                "tile": "X"
+            },
+            "bingo": "GENETRIX",
+            "score": 86,
+            "blanks": null,
+            "row": 0,
+            "col": 3
+        },
+        {
+            "direction": "H",
+            "overlap": {
+                "index": 1,
+                "tile": "A"
+            },
+            "bingo": "ANTIQUED",
+            "id": 10,
+            "blanks": null,
+            "score": 72,
+            "col": 7,
+            "row": 5
+        },
+        {
+            "direction": "V",
+            "overlap": {
+                "index": 2,
+                "tile": "U"
+            },
+            "bingo": "AUTOLOAD",
+            "id": 11,
+            "blanks": null,
+            "score": 61,
+            "col": 12,
+            "row": 4
+        },
+        {
+            "direction": "H",
+            "bingo": "LITIGATE",
+            "overlap": {
+                "index": 1,
+                "tile": "L"
+            },
+            "id": 12,
+            "blanks": null,
+            "score": 70,
+            "col": 7,
+            "row": 2
+        },
+        {
+            "score": 86,
+            "blanks": {
+                "indices": [
+                    8
+                ],
+                "tile": "M"
+            },
+            "row": 5,
+            "col": 14,
+            "direction": "V",
+            "id": 13,
+            "bingo": "DILUVIUM",
+            "overlap": {
+                "index": 1,
+                "tile": "D"
+            }
+        },
+        {
+            "col": 10,
+            "row": 4,
+            "blanks": {
+                "indices": [
+                    5
+                ],
+                "tile": "H"
+            },
+            "score": 106,
+            "bingo": "WIVEHOOD",
+            "overlap": {
+                "index": 2,
+                "tile": "I"
+            },
+            "id": 14,
+            "direction": "V"
+        }
+    ],
+    "timestamp": "2026-02-28T23:04:37.539Z"
+}

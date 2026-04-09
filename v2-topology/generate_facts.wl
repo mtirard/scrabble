@@ -1,6 +1,6 @@
 (* Generate Clingo facts for the board-topology problem.
-   Usage: wolframscript -file generate_facts.wl [free turn IDs...]
-   Example: wolframscript -file generate_facts.wl 13 14
+   Usage: wolframscript -file generate_facts.wl <game.json> [free turn IDs...]
+   Example: wolframscript -file generate_facts.wl game.json 13 14
 
    Free turns: Clingo searches over word candidates.
    Fixed turns: pinned to the words from the JSON game.
@@ -11,20 +11,22 @@ Get[FileNameJoin[{DirectoryName[$InputFileName], "helpers.wl"}]];
 
 (* ---------- parse arguments ---------- *)
 args = Rest[$ScriptCommandLine];  (* drop script path *)
-freeTurns = If[Length[args] > 0,
-  ToExpression /@ args,
+If[Length[args] < 1,
+  Print["Usage: wolframscript -file generate_facts.wl <game.json> [free turn IDs...]"];
+  Exit[1];
+];
+gameFile = args[[1]];
+freeTurns = If[Length[args] > 1,
+  ToExpression /@ args[[2;;]],
   {13, 14}
 ];
+Print["Game file: ", gameFile];
 Print["Free turns: ", freeTurns];
 
 (* ---------- load game ---------- *)
 projectRoot = DirectoryName[DirectoryName[$InputFileName]];
 
-raw = Import[
-  FileNameJoin[{DirectoryName[$InputFileName],
-    "perfect-scrabble-games-2026-04-09.json"}],
-  "JSON"
-];
+raw = Import[gameFile, "JSON"];
 game = Association[raw];
 turns = SortBy[Association /@ game["turns"], #["id"] &];
 
@@ -176,13 +178,21 @@ Print["Generating fixed turn facts..."];
 fixedFacts = Flatten[fixedWordFacts /@ fixedTurns];
 Print["  done: ", Length[fixedFacts], " lines"];
 
-(* Generate candidate facts — per-turn candidate/2 + shared word data *)
+(* Generate candidate facts — per-turn candidate/2 + score/3 + shared word data *)
 Print["Generating candidate facts..."];
+turnMap = Association[#["id"] -> # & /@ turns];
 candidateFacts = Join[
-  {"% Per-turn candidates"},
+  {"% Per-turn candidates and scores"},
   Flatten[Table[
-    Table["candidate(" <> ToString[tid] <> ",\"" <> w <> "\").",
-      {w, candidatesPerTurn[tid]}],
+    Module[{t = turnMap[tid]},
+      Table[
+        Module[{s = computeTurnScore[t, w]},
+          {"candidate(" <> ToString[tid] <> ",\"" <> w <> "\").",
+           "score(" <> ToString[tid] <> ",\"" <> w <> "\"," <> ToString[s] <> ")."}
+        ],
+        {w, candidatesPerTurn[tid]}
+      ]
+    ],
     {tid, freeTurns}
   ]],
   {""},

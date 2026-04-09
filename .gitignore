@@ -5,6 +5,12 @@ CSW21.txt
 v1-combinatorial/facts.lp
 v2-topology/facts.lp
 
+# Generated result files (keep best-game.json)
+v2-topology/result-*.json
+
+# Worker temp files from optimizer
+v2-topology/facts-w*.lp
+
 # Legacy generated files (pre-reorganization)
 facts.lp
 topology_facts.lp
