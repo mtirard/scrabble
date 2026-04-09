@@ -47,7 +47,9 @@ The generate_facts.wl script takes free turn IDs as arguments (defaults to `13 1
 │   ├── generate_facts.wl                   # WL: generates facts.lp (7-letter words, letter counts)
 │   └── rules.lp                            # Clingo rules: exact cover, choose 14 words
 └── v2-topology/
-    ├── generate_facts.wl                   # WL: generates facts.lp (game topology, word candidates)
+    ├── helpers.wl                          # WL: shared helper functions (intersection classification, filtering)
+    ├── helpers_test.wlt                    # WL: unit tests for helpers (run with TestReport)
+    ├── generate_facts.wl                   # WL: generates facts.lp (game topology, per-turn candidates)
     ├── rules.lp                            # Clingo rules: intersections + tile bag constraint
     ├── blank.lp                            # Blank tile letter assignments (edit to change)
     └── perfect-scrabble-games-*.json       # Game data from Joseph's website
@@ -57,14 +59,14 @@ The generate_facts.wl script takes free turn IDs as arguments (defaults to `13 1
 
 - 33,756 valid 7-letter words, 41,469 valid 8-letter words (filtered to fit within tile bag)
 - V1 exact cover finds solutions in ~1.7s; solution space is vast (572 found in 60s)
-- V2 with 2 free turns solves in ~3s; with 4 free turns, grounding takes ~3min but solving is instant
-- The grounding bottleneck is proportional to (number of free turns × word candidates); the "free turns" approach keeps this tractable
+- V2 with 2 free turns solves in ~0.6s; with 4 free turns, grounding takes ~47s but solving is instant
+- Per-turn candidate pre-filtering via semi-fixed intersection constraints reduces candidate pools by 65–94% (e.g. 41K → 2.3K–14.6K per turn)
+- The grounding bottleneck is proportional to (number of free turns × word candidates); pre-filtering and the "free turns" approach keep this tractable
 - Tile bag constraint is `<=` (not exact cover) because 2 tiles remain in the bag after 14 turns
 
 ## Future work
 
 - **Score optimization**: add Scrabble tile values and use Clingo's `#maximize` to find highest-scoring word assignments for free turns
-- **Pre-filtering word candidates per turn**: for each free turn, only include words compatible with its intersection positions (e.g. if turn 3 overlaps at position 1 with a letter that must be R, only include 8-letter words starting with R). This would dramatically reduce grounding time and allow more free turns
 - **Intersection letter decomposition**: introduce explicit `cross(Intersection, Letter)` choice variables to decouple word-vs-word constraints into word-vs-letter constraints, improving constraint propagation
 - **Blank letter search**: try different blank letter assignments (especially high-value letters like J, Q, X, Z) to maximize score potential. Could script a loop over promising assignments
-- **Full board solve**: with enough pre-filtering, potentially free all 14 turns. Would likely require per-turn word predicates (`candidate(T, W)`) instead of a shared pool
+- **Full board solve**: with enough pre-filtering + intersection decomposition, potentially free all 14 turns
