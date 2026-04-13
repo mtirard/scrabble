@@ -243,10 +243,26 @@ scoreGame[turns_List, plays_Association] := Module[
     ];
   ], {blankId, Sort[Keys[blankAssignments]]}];
 
-  (* Compute scores *)
+  (* Build set of board cells that hold blank tiles *)
+  blankCells = Table[
+    Module[{br = blankResults[[j]], t, pos},
+      t = SelectFirst[outputTurns, #["id"] == br["turnId"] &];
+      pos = turnPositions[<|t, "bingo" -> t["bingo"]|>];
+      pos[[br["pos"]]]
+    ], {j, Length[blankResults]}
+  ];
+
+  (* Compute scores — if overlap cell holds a blank, that position scores 0 *)
   totalScore = Total[Table[
-    Module[{t = outputTurns[[i]], blankPos},
+    Module[{t = outputTurns[[i]], blankPos, overlapIdx},
       blankPos = #["pos"] & /@ Select[blankResults, #["turnId"] == t["id"] &];
+      If[t["overlap"] =!= Null,
+        overlapIdx = Association[t["overlap"]]["index"];
+        Module[{overlapCell = turnPositions[<|t, "bingo" -> t["bingo"]|>][[overlapIdx]]},
+          If[MemberQ[blankCells, overlapCell] && !MemberQ[blankPos, overlapIdx],
+            AppendTo[blankPos, overlapIdx]];
+        ];
+      ];
       computeTurnScore[
         <|"row" -> t["row"], "col" -> t["col"],
           "direction" -> t["direction"], "bingo" -> t["bingo"],
@@ -261,12 +277,30 @@ scoreGame[turns_List, plays_Association] := Module[
 
 (* ---------- save game JSON ---------- *)
 saveGame[turns_List, scored_Association, file_String] := Module[
-  {outputTurns},
+  {outputTurns, blankCells},
+
+  (* Build blank cell map for overlap scoring *)
+  blankCells = Table[
+    Module[{br = scored["blanks"][[j]], t, pos},
+      t = SelectFirst[turns, #["id"] == br["turnId"] &];
+      pos = turnPositions[<|t, "bingo" -> scored["plays"][t["id"]]|>];
+      pos[[br["pos"]]]
+    ], {j, Length[scored["blanks"]]}
+  ];
+
   outputTurns = Table[
-    Module[{t = turns[[i]], word, turnBlanks, blankPos, score},
+    Module[{t = turns[[i]], word, turnBlanks, blankPos, score, overlapIdx},
       word = scored["plays"][t["id"]];
       turnBlanks = Select[scored["blanks"], #["turnId"] == t["id"] &];
       blankPos = #["pos"] & /@ turnBlanks;
+      (* Check if overlap tile is a blank from another turn *)
+      If[t["overlap"] =!= Null,
+        overlapIdx = Association[t["overlap"]]["index"];
+        Module[{overlapCell = turnPositions[<|t, "bingo" -> word|>][[overlapIdx]]},
+          If[MemberQ[blankCells, overlapCell] && !MemberQ[blankPos, overlapIdx],
+            AppendTo[blankPos, overlapIdx]];
+        ];
+      ];
       score = computeTurnScore[
         <|"row" -> t["row"], "col" -> t["col"],
           "direction" -> t["direction"], "bingo" -> word,
@@ -278,7 +312,8 @@ saveGame[turns_List, scored_Association, file_String] := Module[
         "direction" -> t["direction"],
         "overlap" -> t["overlap"],
         "blanks" -> If[Length[turnBlanks] > 0,
-          <|"indices" -> blankPos, "tile" -> turnBlanks[[1]]["letter"]|>, Null],
+          <|"indices" -> #["pos"] & /@ turnBlanks,
+            "tile" -> turnBlanks[[1]]["letter"]|>, Null],
         "score" -> score
       |>
     ], {i, Length[turns]}
@@ -286,7 +321,7 @@ saveGame[turns_List, scored_Association, file_String] := Module[
   Export[file, <|
     "id" -> "optimized",
     "timestamp" -> DateString[Now, "ISODateTime"],
-    "total_score" -> scored["total"],
+    "total_score" -> Total[#["score"] & /@ outputTurns],
     "turns" -> Normal /@ outputTurns
   |>, "JSON"];
 ];

@@ -1,7 +1,7 @@
 {
 	"id":"optimized",
 	"timestamp":"2026-04-09T21:36:36",
-	"total_score":1492,
+	"total_score":1480,
 	"turns":[
 		{
 			"id":1,
@@ -112,7 +112,7 @@
 				"tile":"H"
 			},
 			"blanks":null,
-			"score":116
+			"score":104
 		},
 		{
 			"id":9,

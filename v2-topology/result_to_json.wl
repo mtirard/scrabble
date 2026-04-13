@@ -125,12 +125,32 @@ Do[
   {blankId, Sort[Keys[blankAssignments]]}
 ];
 
-(* Compute final scores with blank placements *)
+(* Build set of board cells that hold blank tiles *)
+blankCells = Table[
+  Module[{br = blankResults[[i]], t, pos},
+    t = SelectFirst[outputTurns, #["id"] == br["turnId"] &];
+    pos = turnPositions[<|t, "bingo" -> t["bingo"]|>];
+    pos[[br["pos"]]]
+  ],
+  {i, Length[blankResults]}
+];
+
+(* Compute final scores with blank placements.
+   If a turn's overlap cell holds a blank tile from a previous turn,
+   the overlap position also scores 0. *)
 outputTurns = Table[
-  Module[{t = outputTurns[[i]], word, turnBlanks, blankPos, score},
+  Module[{t = outputTurns[[i]], word, turnBlanks, blankPos, score, overlapIdx},
     word = t["bingo"];
     turnBlanks = Select[blankResults, #["turnId"] == t["id"] &];
     blankPos = #["pos"] & /@ turnBlanks;
+    (* Check if overlap tile is a blank placed by another turn *)
+    If[t["overlap"] =!= Null,
+      overlapIdx = Association[t["overlap"]]["index"];
+      Module[{overlapCell = turnPositions[<|t, "bingo" -> word|>][[overlapIdx]]},
+        If[MemberQ[blankCells, overlapCell] && !MemberQ[blankPos, overlapIdx],
+          AppendTo[blankPos, overlapIdx]];
+      ];
+    ];
     score = computeTurnScore[
       <|"row" -> t["row"], "col" -> t["col"],
         "direction" -> t["direction"], "bingo" -> word,
@@ -139,7 +159,7 @@ outputTurns = Table[
     ];
     <|t,
       "blanks" -> If[Length[turnBlanks] > 0,
-        <|"indices" -> blankPos,
+        <|"indices" -> #["pos"] & /@ turnBlanks,
           "tile" -> turnBlanks[[1]]["letter"]|>,
         Null
       ],
